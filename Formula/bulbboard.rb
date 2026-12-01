@@ -51,7 +51,7 @@ class Bulbboard < Formula
     # Wait for the server itself (up to 30 s), not a fixed sleep: a busy CI runner starts it slowly.
     page = ""
     30.times do
-      page = shell_output("curl -s http://127.0.0.1:#{port}/", [0, 7])
+      page = shell_output("curl -s http://127.0.0.1:#{port}/ || true")
       break if page.include?("Bulbboard")
 
       sleep 1
