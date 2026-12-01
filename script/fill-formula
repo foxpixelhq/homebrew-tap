@@ -1,0 +1,67 @@
+#!/bin/bash
+# Fill Formula/bulbboard.rb from the package tarball (the one `npm run package` makes in
+# dist/release/): its version goes into the release URL, its real sha256 into `sha256`.
+#
+#   script/fill-formula <bulbboard-X.Y.Z.tgz> [--url <url>] [--formula <file>]
+#
+#   --url      use this URL instead of the GitHub Release one (a file:// URL for a local test).
+#              It must end in bulbboard-X.Y.Z.tgz: Homebrew reads the version from the file name.
+#   --formula  fill this file instead of Formula/bulbboard.rb (a copy for a throwaway tap).
+#
+# It changes only the `url` and `sha256` lines and refuses anything it does not understand.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+formula="$root/Formula/bulbboard.rb"
+url=""
+tarball=""
+
+die() { echo "fill-formula: $*" >&2; exit 1; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --url) [ $# -ge 2 ] || die "--url needs a value"; url="$2"; shift 2 ;;
+    --formula) [ $# -ge 2 ] || die "--formula needs a value"; formula="$2"; shift 2 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *) [ -z "$tarball" ] || die "one tarball only"; tarball="$1"; shift ;;
+  esac
+done
+
+[ -n "$tarball" ] || die "usage: script/fill-formula <bulbboard-X.Y.Z.tgz> [--url <url>] [--formula <file>]"
+[ -f "$tarball" ] || die "$tarball is not a file"
+[ -f "$formula" ] || die "$formula is not a file"
+
+name="$(basename "$tarball")"
+[[ "$name" =~ ^bulbboard-([0-9]+\.[0-9]+\.[0-9]+)\.tgz$ ]] || die "$name is not bulbboard-X.Y.Z.tgz"
+version="${BASH_REMATCH[1]}"
+
+sha="$(shasum -a 256 "$tarball" | awk '{print $1}')"
+[[ "$sha" =~ ^[0-9a-f]{64}$ ]] || die "could not compute a sha256 of $tarball"
+
+# `npm run package` writes <tarball>.sha256 next to the tarball: the two must agree.
+if [ -f "$tarball.sha256" ]; then
+  [ "$(awk '{print $1}' "$tarball.sha256")" = "$sha" ] || die "$tarball.sha256 does not match the tarball"
+fi
+
+if [ -n "$url" ]; then
+  case "$url" in *"/$name") ;; *) die "--url must end in /$name" ;; esac
+else
+  url="https://github.com/foxpixelhq/bulbboard/releases/download/v$version/$name"
+  grep -q '^  url "https://github.com/foxpixelhq/bulbboard/releases/download/v[0-9.]*/bulbboard-[0-9.]*\.tgz"$' "$formula" \
+    || die "the url line of $formula is not the GitHub Release one; pass --url to replace it"
+fi
+
+[ "$(grep -c '^  url "' "$formula")" = 1 ] || die "$formula needs exactly one top-level url line"
+[ "$(grep -c '^  sha256 "[0-9a-f]\{64\}"$' "$formula")" = 1 ] || die "$formula needs exactly one top-level sha256 line"
+
+tmp="$(mktemp "$formula.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
+sed -e "s|^  url \".*\"\$|  url \"$url\"|" -e "s|^  sha256 \"[0-9a-f]\{64\}\"\$|  sha256 \"$sha\"|" "$formula" > "$tmp"
+ruby -c "$tmp" > /dev/null || die "the filled formula is not valid Ruby; $formula is unchanged"
+cat "$tmp" > "$formula"
+
+echo "filled $formula"
+echo "  version $version"
+echo "  url     $url"
+echo "  sha256  $sha"

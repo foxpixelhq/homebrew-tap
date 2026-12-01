@@ -1,0 +1,35 @@
+# For later: this runs only once the repository is public (decision d36). Nothing here has run yet.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fill-script:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: test/fill-formula.sh
+
+  formula:
+    runs-on: macos-26
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@main
+      - uses: actions/checkout@v4
+      - name: The formula must not still carry the placeholder
+        run: |
+          if grep -q 'sha256 "0\{64\}"' Formula/bulbboard.rb || grep -q '/v0\.0\.0/' Formula/bulbboard.rb; then
+            echo "Formula/bulbboard.rb still has the placeholder version or sha256: run script/fill-formula" >&2
+            exit 1
+          fi
+      - name: Audit
+        run: brew audit --strict --online foxpixelhq/tap/bulbboard
+      - name: Install
+        run: brew install --build-from-source foxpixelhq/tap/bulbboard
+      - name: Test
+        run: brew test foxpixelhq/tap/bulbboard
