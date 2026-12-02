@@ -1,8 +1,8 @@
 class Bulbboard < Formula
   desc "One local page for all your Claude Code sessions"
   homepage "https://bulbboard.com"
-  url "https://github.com/foxpixelhq/bulbboard/releases/download/v1.0.4/bulbboard-1.0.4.tgz"
-  sha256 "2b15b9bc68dc51787297ade21ed2b94d0193523195ef846611fe160d7996ba68"
+  url "https://github.com/foxpixelhq/bulbboard/releases/download/v1.0.5/bulbboard-1.0.5.tgz"
+  sha256 "2f9cf465b7a3e7f5f9623d685884dda0ada15572fdc76826a183932490b2894b"
   license "MIT"
 
   livecheck do
@@ -31,10 +31,10 @@ class Bulbboard < Formula
 
   def caveats
     <<~EOS
-      Finish the setup (it shows every change before it makes it):
-        bulbboard setup
-      It installs the status line and skills, Start at login and, if Xcode's command line tools are
-      there, the Bulbboard app in ~/Applications. Bulbboard needs Claude Code 2.1.330 or newer.
+      Open Bulbboard; it asks nothing here, and its setup guide shows each change before it makes it:
+        bulbboard
+      The first run builds the Bulbboard app in ~/Applications (about 20 s) when Xcode's command line
+      tools are there, else it opens in your browser. Bulbboard needs Claude Code 2.1.330 or newer.
       Before `brew uninstall bulbboard`, run `bulbboard setup --remove`.
     EOS
   end
