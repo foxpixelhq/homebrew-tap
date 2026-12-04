@@ -1,8 +1,8 @@
 class Bulbboard < Formula
   desc "One local page for all your Claude Code sessions"
   homepage "https://bulbboard.com"
-  url "https://github.com/foxpixelhq/bulbboard/releases/download/v1.0.6/bulbboard-1.0.6.tgz"
-  sha256 "24ddce34931e5af98c50da3a97ee2de773236f43ea7ae08e244e4fdbd977153c"
+  url "https://github.com/foxpixelhq/bulbboard/releases/download/v1.0.7/bulbboard-1.0.7.tgz"
+  sha256 "7897226e1d20d426f80969fc303c39d389ea4b03bb35def66abba5316a507925"
   license "MIT"
 
   livecheck do
